@@ -1,0 +1,46 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoDownloader.Core", "VideoDownloader.Core\VideoDownloader.Core.csproj", "{AB036A6F-0BA5-4686-B540-1DD256CFD915}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoDownloader.Infrastructure", "VideoDownloader.Infrastructure\VideoDownloader.Infrastructure.csproj", "{0AA1857E-B945-47BF-848E-0AD85F0BCFC9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoDownloader.Application", "VideoDownloader.Application\VideoDownloader.Application.csproj", "{EE382C09-C62B-4389-8989-191AE766EC0E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoDownloader.UI", "VideoDownloader.UI\VideoDownloader.UI.csproj", "{3BBD9F5F-3E03-433A-839F-8402CB00BBC2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoDownloader.Tests", "VideoDownloader.Tests\VideoDownloader.Tests.csproj", "{9980D447-DF1F-4D0C-AAC4-92F3947F6102}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AB036A6F-0BA5-4686-B540-1DD256CFD915}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AB036A6F-0BA5-4686-B540-1DD256CFD915}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AB036A6F-0BA5-4686-B540-1DD256CFD915}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AB036A6F-0BA5-4686-B540-1DD256CFD915}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0AA1857E-B945-47BF-848E-0AD85F0BCFC9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0AA1857E-B945-47BF-848E-0AD85F0BCFC9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0AA1857E-B945-47BF-848E-0AD85F0BCFC9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0AA1857E-B945-47BF-848E-0AD85F0BCFC9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EE382C09-C62B-4389-8989-191AE766EC0E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EE382C09-C62B-4389-8989-191AE766EC0E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EE382C09-C62B-4389-8989-191AE766EC0E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EE382C09-C62B-4389-8989-191AE766EC0E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3BBD9F5F-3E03-433A-839F-8402CB00BBC2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3BBD9F5F-3E03-433A-839F-8402CB00BBC2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3BBD9F5F-3E03-433A-839F-8402CB00BBC2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3BBD9F5F-3E03-433A-839F-8402CB00BBC2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9980D447-DF1F-4D0C-AAC4-92F3947F6102}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9980D447-DF1F-4D0C-AAC4-92F3947F6102}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9980D447-DF1F-4D0C-AAC4-92F3947F6102}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9980D447-DF1F-4D0C-AAC4-92F3947F6102}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,65 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+.vs/
+packages/
+*.nupkg
+
+## Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## IDE
+.idea/
+*.swp
+*~
+
+## NuGet
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+
+## VS Code
+.vscode/
+
+## OS files
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+## Custom - output folder
+DELJENJE/
+
+## Tool directories
+.claude-flow/
+.opencode/
+.swarm/
+opencode.json
+
+## Tool files
+ruvector.db
+.webui_secret_key
+NUL.f*.mp4
+
+## Build artifacts - installer publish
+Installer/publish/
+Installer/*.exe
+
+## User-specific config
+appsettings.json

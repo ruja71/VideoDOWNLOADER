@@ -1,0 +1,24 @@
+﻿<Application x:Class="VideoDownloader.UI.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:VideoDownloader.UI"
+             xmlns:conv="clr-namespace:VideoDownloader.UI.Converters">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/VideoDownloader.UI;component/Themes/DarkTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:StatusToColorConverter x:Key="StatusToColor"/>
+            <conv:StatusToTextConverter x:Key="StatusToText"/>
+            <conv:ProgressToWidthConverter x:Key="ProgressToWidth"/>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
+            <conv:InverseBoolConverter x:Key="InverseBool"/>
+            <conv:StringNotEmptyConverter x:Key="StringNotEmpty"/>
+            <conv:CountToVisibilityConverter x:Key="CountToVisibility"/>
+            <conv:CountToInverseVisibilityConverter x:Key="CountToInverseVisibility"/>
+            <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility"/>
+            <conv:StatusToVisibilityConverter x:Key="StatusToVisibility"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

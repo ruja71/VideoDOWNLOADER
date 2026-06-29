@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { width: 200px; padding: 12px; font-family: Segoe UI, sans-serif; margin: 0; }
+    h3 { margin: 0 0 8px; font-size: 14px; color: #0F172A; }
+    p { font-size: 12px; color: #64748B; margin: 0 0 10px; }
+    .status { font-size: 11px; color: #16A34A; }
+  </style>
+</head>
+<body>
+  <h3>⬇ Video Downloader</h3>
+  <p>Video/Audio buttons appear on supported pages automatically.</p>
+  <div class="status" id="status">✓ App running on port 9876</div>
+  <script>
+    fetch('http://localhost:9876/download?url=ping')
+      .then(r => r.json())
+      .then(() => document.getElementById('status').textContent = '✓ App is running')
+      .catch(() => {
+        document.getElementById('status').textContent = '✗ App not running';
+        document.getElementById('status').style.color = '#EF4444';
+      });
+  </script>
+</body>
+</html>

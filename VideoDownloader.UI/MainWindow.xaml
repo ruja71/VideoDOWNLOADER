@@ -1,0 +1,1223 @@
+<Window x:Class="VideoDownloader.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ent="clr-namespace:VideoDownloader.Core.Entities;assembly=VideoDownloader.Core"
+        xmlns:loc="clr-namespace:VideoDownloader.UI.Localization"
+        xmlns:models="clr-namespace:VideoDownloader.UI.Models"
+        mc:Ignorable="d"
+        Title="VideoDOWNLOADER" Icon="app-icon.ico"
+        Height="1000" Width="1120"
+        MinHeight="720" MinWidth="860"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI Variable Display, Segoe UI, sans-serif"
+        FontSize="15"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="ClearType"
+        AllowDrop="True" Drop="Window_Drop"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Window.Resources>
+        <!-- Page DataTemplates -->
+        <DataTemplate x:Key="HomePageTemplate">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          BorderThickness="0" Padding="32,24,32,24">
+                <StackPanel MaxWidth="760">
+                    <!-- URL Input Hero Section -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="28,24">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Header.Title]}"
+                                           FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Margin="0,0,0,4"/>
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Header.Subtitle]}"
+                                           FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,20"/>
+                            </StackPanel>
+
+                            <Grid Grid.Row="1" Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBox Grid.Column="0" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"
+                                         FontSize="14" Padding="14,6"
+                                         ToolTip="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[UrlInput.ToolTip]}">
+                                    <TextBox.Resources>
+                                        <VisualBrush x:Key="PlaceholderBrush" AlignmentX="Left" AlignmentY="Center" Stretch="None">
+                                            <VisualBrush.Visual>
+                                                <TextBlock Text="Paste video URL here..." FontSize="14"
+                                                           Foreground="{DynamicResource TextMutedBrush}" Padding="4,0"/>
+                                            </VisualBrush.Visual>
+                                        </VisualBrush>
+                                    </TextBox.Resources>
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                            <Style.Triggers>
+                                                <Trigger Property="Text" Value="">
+                                                    <Setter Property="Background" Value="{StaticResource PlaceholderBrush}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
+
+                                <Button Grid.Column="1" Command="{Binding DownloadCommand}"
+                                        Content="Download"
+                                        Style="{DynamicResource PrimaryButton}" Margin="12,0,0,0"
+                                        FontSize="14" Padding="20,6"/>
+                            </Grid>
+
+                            <!-- Download Location -->
+                            <DockPanel Grid.Row="2" LastChildFill="False">
+                                <Border Style="{DynamicResource StatsBadge}" Padding="4,4" Margin="0,0,8,0">
+                                    <TextBlock Text="??" FontSize="16" VerticalAlignment="Center" Margin="6,0"/>
+                                </Border>
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Label.SaveTo]}"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontSize="14" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding OutputDirectory}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}"
+                                           FontSize="14" Margin="0,0,8,0"/>
+                                <Button Command="{Binding BrowseOutputCommand}"
+                                        Content="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Button.Browse]}"
+                                        Style="{DynamicResource SecondaryButton}" Margin="0,0,6,0"/>
+                                <Button Command="{Binding OpenOutputFolderCommand}"
+                                        Content="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Button.OpenFolder]}"
+                                        Style="{DynamicResource SecondaryButton}"/>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Video Info Panel (when metadata loaded) -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,20,0,0"
+                            Visibility="{Binding IsMetadataLoaded, Converter={StaticResource BoolToVisibility}}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Thumbnail -->
+                            <Border Grid.Row="0" Grid.Column="0" Width="160" Height="90" CornerRadius="10"
+                                    Background="#1A1A3A" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1"
+                                    VerticalAlignment="Top">
+                                <Grid>
+                                    <TextBlock Text="??" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image Source="{Binding CurrentMetadata.ThumbnailUrl}" Stretch="UniformToFill"
+                                           Width="160" Height="90"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Video Details -->
+                            <StackPanel Grid.Row="0" Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Top">
+                                <TextBlock Text="{Binding CurrentMetadata.Title}"
+                                           FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                                           TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
+                                <TextBlock Text="{Binding CurrentMetadata.Author}"
+                                           FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10"/>
+
+                                <WrapPanel>
+                                    <Border Style="{DynamicResource StatsBadge}" Padding="10,4" Margin="0,0,8,0">
+                                        <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13">
+                                            <Run Text="? " /><Run Text="{Binding CurrentMetadata.Duration, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </Border>
+                                    <Border Style="{DynamicResource StatsBadge}" Padding="10,4" Margin="0,0,8,0"
+                                            Visibility="{Binding IsAudioOnly, Converter={StaticResource InverseBoolToVisibility}}">
+                                        <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13">
+                                            <Run Text="?? " /><Run Text="{Binding SelectedStreamLabel, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </Border>
+                                    <Border Style="{DynamicResource StatsBadge}" Padding="10,4">
+                                        <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13">
+                                            <Run Text="?? " /><Run Text="{Binding SelectedFormat, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </Border>
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!-- Download Options -->
+                            <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,16,0,0">
+                                <!-- Quality -->
+                                <Border Style="{DynamicResource StatsBadge}" Padding="8,4" Margin="0,0,8,6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Quality:" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <ComboBox ItemsSource="{Binding AvailableStreams}"
+                                                  SelectedItem="{Binding SelectedStream}"
+                                                  DisplayMemberPath="Label"
+                                                  Width="120" FontSize="13"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Audio Only Toggle -->
+                                <Border Style="{DynamicResource StatsBadge}" Padding="8,4" Margin="0,0,8,6">
+                                    <CheckBox IsChecked="{Binding IsAudioOnly}" VerticalAlignment="Center">
+                                        <TextBlock Text="?? Audio Only" FontSize="13"/>
+                                    </CheckBox>
+                                </Border>
+
+                                <!-- Format -->
+                                <Border Style="{DynamicResource StatsBadge}" Padding="8,4" Margin="0,0,8,6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Format:" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <ComboBox ItemsSource="{Binding FormatOptions}" SelectedItem="{Binding SelectedFormat}"
+                                                  Width="90" FontSize="13"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Subtitles -->
+                                <Border Style="{DynamicResource StatsBadge}" Padding="8,4" Margin="0,0,0,6">
+                                <CheckBox IsChecked="{Binding IsSubtitleDownloadEnabled}" VerticalAlignment="Center"
+                                          IsEnabled="False"
+                                          ToolTip="Coming in a future update">
+                                    <TextBlock Text="?? Subtitles" FontSize="13" Foreground="{DynamicResource TextMutedBrush}"/>
+                                </CheckBox>
+                                </Border>
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Quality Selector (when multiple streams) -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,20,0,0"
+                            Visibility="{Binding IsStreamSelectorVisible, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[QualitySelector.Title]}"
+                                       FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Margin="0,0,0,12"/>
+                            <ListView ItemsSource="{Binding AvailableStreams}"
+                                      SelectedItem="{Binding SelectedStream}"
+                                      MaxHeight="200">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="8,4">
+                                            <TextBlock Foreground="{DynamicResource TextPrimaryBrush}">
+                                                <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold"/>
+                                                <Run Text=" - "/>
+                                                <Run Text="{Binding Container, Mode=OneWay}"/>
+                                            </TextBlock>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                <Button Command="{Binding CancelStreamSelectionCommand}"
+                                        Content="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[QualitySelector.Cancel]}"
+                                        Style="{DynamicResource SecondaryButton}"/>
+                                <Button Command="{Binding ConfirmStreamCommand}"
+                                        Content="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[QualitySelector.DownloadSelected]}"
+                                        Style="{DynamicResource PrimaryButton}" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Advanced Features -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,20,0,0">
+                        <StackPanel>
+                            <Border Cursor="Hand" Padding="0" Background="Transparent" ToolTip="Toggle advanced features">
+                                <Border.InputBindings>
+                                    <MouseBinding Gesture="LeftClick" Command="{Binding ToggleAdvancedFeaturesCommand}"/>
+                                </Border.InputBindings>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="?" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[AdvancedFeatures.Title]}"
+                                               FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="{Binding AdvancedFeaturesToggle}" FontSize="14"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Grid Visibility="{Binding IsAdvancedFeaturesExpanded, Converter={StaticResource BoolToVisibility}}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Column 1 -->
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,16,12,0">
+                                    <!-- Batch Download -->
+                                    <Border Style="{DynamicResource StatsBadge}" Padding="14,12" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="??" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Batch Download" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Download multiple URLs at once" FontSize="12"
+                                                           Foreground="{DynamicResource TextMutedBrush}"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="Open"
+                                                    Command="{Binding NavigateToBatchCommand}"
+                                                    Style="{DynamicResource SecondaryButton}" Padding="14,6" FontSize="12"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Clipboard Monitoring -->
+                                    <Border Style="{DynamicResource StatsBadge}" Padding="14,12" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="??" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Clipboard Monitor" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Auto-detect copied URLs" FontSize="12"
+                                                           Foreground="{DynamicResource TextMutedBrush}"/>
+                                            </StackPanel>
+                                            <ToggleButton Grid.Column="2" IsChecked="{Binding IsClipboardMonitoringEnabled}"
+                                                          FontSize="12" Padding="10,4" MinWidth="50"
+                                                          Content="{Binding ClipboardToggleLabel}"
+                                                          Style="{DynamicResource SecondaryButton}"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Column 2 -->
+                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="12,0,0,0">
+                                    <!-- Browser Integration -->
+                                    <Border Style="{DynamicResource StatsBadge}" Padding="14,12" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="??" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Browser Extension" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Port 9876" FontSize="12"
+                                                           Foreground="{DynamicResource TextMutedBrush}"/>
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Padding="10,4" CornerRadius="6"
+                                                    Background="#1A3A2A" BorderBrush="#2A5A3A" BorderThickness="1">
+                                                <TextBlock Text="? Active" FontSize="12" Foreground="{DynamicResource AccentGreenBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Speed Limiter -->
+                                    <Border Style="{DynamicResource StatsBadge}" Padding="14,12" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="??" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Speed Limit" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                    <Slider Value="{Binding DownloadSpeedLimit, Mode=TwoWay}"
+                                                            Minimum="0" Maximum="100000" Width="100"
+                                                            TickFrequency="10000" IsSnapToTickEnabled="False"/>
+                                                    <TextBlock Text="{Binding DownloadSpeedLabel}" FontSize="12"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0"
+                                                               VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Concurrency slider - full width -->
+                                <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{DynamicResource StatsBadge}" Padding="14,12" Margin="0,8,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="?" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Concurrency.Title]}"
+                                                   FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Slider Grid.Column="2" Value="{Binding MaxConcurrency}" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding MaxConcurrency}" FontSize="14"
+                                                   Foreground="{DynamicResource NeonBlueBrush}" FontWeight="Bold"
+                                                   VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="20"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Empty State -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="48" Margin="0,20,0,0"
+                            Visibility="{Binding Tasks.Count, Converter={StaticResource CountToVisibility}}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[EmptyState.Icon]}"
+                                       FontSize="52" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[EmptyState.Title]}"
+                                       FontSize="19" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[EmptyState.Subtitle]}"
+                                       FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Task List -->
+                    <ListView ItemsSource="{Binding Tasks}"
+                              SelectedItem="{Binding SelectedTask}"
+                              Margin="0,20,0,0"
+                              Visibility="{Binding Tasks.Count, Converter={StaticResource CountToInverseVisibility}}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListView.ItemTemplate>
+                            <DataTemplate DataType="{x:Type ent:DownloadTask}">
+                                <Grid>
+                                    <Grid.ContextMenu>
+                                        <ContextMenu Background="{DynamicResource CardBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                     BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1">
+                                            <MenuItem Header="Copy URL" Command="{Binding DataContext.CopyTaskUrlCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                            <MenuItem Header="Open file location" Command="{Binding DataContext.OpenTaskOutputFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                            <MenuItem Header="Retry" Command="{Binding DataContext.RetryTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                            <Separator Background="{DynamicResource GlassBorderBrush}"/>
+                                            <MenuItem Header="Remove" Command="{Binding DataContext.RemoveTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12"
+                                            Background="{Binding Status, Converter={StaticResource StatusToColor}}"
+                                            VerticalAlignment="Top" Margin="0,0,14,0">
+                                        <TextBlock Text="ˇ" FontSize="14" Foreground="White"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title, FallbackValue=Untitled}"
+                                                   FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Url}"/>
+                                        <TextBlock Text="{Binding CurrentOperation}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,2,0,0"
+                                                   Visibility="{Binding CurrentOperation, Converter={StaticResource StringNotEmpty}}"/>
+                                        <ProgressBar Value="{Binding ProgressPercent}" Maximum="100"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <Border Padding="10,4" CornerRadius="6"
+                                                Background="{Binding Status, Converter={StaticResource StatusToColor}}"
+                                                HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding Status, Converter={StaticResource StatusToText}}"
+                                                       Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                                        </Border>
+
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                            <Border CornerRadius="6" Background="#1A1A44" BorderThickness="1" BorderBrush="#2A2A5A"
+                                                    Visibility="{Binding Status, Converter={StaticResource StatusToVisibility}, ConverterParameter=Running}">
+                                                <Button Content="❚❚" Command="{Binding DataContext.PauseTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" Width="34" Height="34" Padding="0"
+                                                        FontSize="14" Background="Transparent" BorderThickness="0"
+                                                        Cursor="Hand" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                        ToolTip="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Task.PauseToolTip]}"/>
+                                            </Border>
+                                            <Border CornerRadius="6" Background="#1A3A2A" BorderThickness="1" BorderBrush="#2A5A3A" Margin="4,0,0,0"
+                                                    Visibility="{Binding Status, Converter={StaticResource StatusToVisibility}, ConverterParameter=Paused}">
+                                                <Button Content="▶" Command="{Binding DataContext.ResumeTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" Width="34" Height="34" Padding="0"
+                                                        FontSize="14" Background="Transparent" BorderThickness="0"
+                                                         Foreground="{DynamicResource AccentGreenBrush}" Cursor="Hand"
+                                                         ToolTip="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Task.ResumeToolTip]}"/>
+                                            </Border>
+                                            <Border CornerRadius="6" Background="#2A1A22" BorderThickness="1" BorderBrush="#5A2A3A" Margin="4,0,0,0">
+                                                <Button Content="✕" Command="{Binding DataContext.CancelTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" Width="34" Height="34" Padding="0"
+                                                        FontSize="14" Background="Transparent" BorderThickness="0"
+                                                        Foreground="{DynamicResource AccentRedBrush}" Cursor="Hand"
+                                                        ToolTip="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Task.CancelToolTip]}"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </ScrollViewer>
+        </DataTemplate>
+
+        <DataTemplate x:Key="DownloadsPageTemplate">
+            <Grid Margin="32,24,32,24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Stats Bar -->
+                <WrapPanel Grid.Row="0" Margin="0,0,0,20">
+                    <Border Style="{DynamicResource StatsBadge}" Margin="0,0,10,0">
+                        <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="14" FontWeight="SemiBold">
+                            <Run Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Stats.Queue], FallbackValue='' }"/>
+                            <Run Text="{Binding TaskCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </TextBlock>
+                    </Border>
+                    <Border Style="{DynamicResource StatsBadge}" Margin="0,0,10,0">
+                        <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="14" FontWeight="SemiBold">
+                            <Run Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Stats.Active], FallbackValue='' }"/>
+                            <Run Text="{Binding RunningCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource NeonBlueBrush}"/>
+                        </TextBlock>
+                    </Border>
+                    <Border Style="{DynamicResource StatsBadge}" Margin="0,0,10,0">
+                        <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="14" FontWeight="SemiBold">
+                            <Run Text="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Stats.Pending], FallbackValue='' }"/>
+                            <Run Text="{Binding PendingCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource AccentOrangeBrush}"/>
+                        </TextBlock>
+                    </Border>
+                    <Border Style="{DynamicResource StatsBadge}">
+                        <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="14" FontWeight="SemiBold">
+                            <Run Text="Completed: "/>
+                            <Run Text="{Binding CompletedCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource AccentGreenBrush}"/>
+                        </TextBlock>
+                    </Border>
+                </WrapPanel>
+
+                <!-- Controls Bar -->
+                <Border Grid.Row="1" Style="{DynamicResource GlassCard}" Padding="16,12" Margin="0,0,0,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Download Queue"
+                                   FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center"/>
+
+                        <Button Grid.Column="1" Command="{Binding ClearCompletedCommand}"
+                                Content="{Binding Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay, Path=[Button.ClearFinished]}"
+                                Style="{DynamicResource DangerButton}" Padding="16,8" Margin="0,0,8,0"/>
+                        <Button Grid.Column="2" Command="{Binding RemoveAllTasksCommand}"
+                                Content="Clear All" Style="{DynamicResource SecondaryButton}" Padding="16,8"/>
+                    </Grid>
+                </Border>
+
+                <!-- Task List -->
+                <ListView Grid.Row="2" ItemsSource="{Binding Tasks}"
+                          SelectedItem="{Binding SelectedTask}"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          BorderThickness="0">
+                    <ListView.ItemTemplate>
+                        <DataTemplate DataType="{x:Type ent:DownloadTask}">
+                            <Grid>
+                                <Grid.ContextMenu>
+                                    <ContextMenu Background="{DynamicResource CardBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                 BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1">
+                                        <MenuItem Header="Copy URL" Command="{Binding DataContext.CopyTaskUrlCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                        <MenuItem Header="Open file location" Command="{Binding DataContext.OpenTaskOutputFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                        <MenuItem Header="Retry" Command="{Binding DataContext.RetryTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                        <Separator Background="{DynamicResource GlassBorderBrush}"/>
+                                        <MenuItem Header="Remove" Command="{Binding DataContext.RemoveTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                    </ContextMenu>
+                                </Grid.ContextMenu>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Width="44" Height="44" CornerRadius="12"
+                                        Background="{Binding Status, Converter={StaticResource StatusToColor}}"
+                                        VerticalAlignment="Top" Margin="0,0,14,0">
+                                    <TextBlock Text="ˇ" FontSize="14" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title, FallbackValue=Untitled}"
+                                               FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Url}"
+                                               Foreground="{DynamicResource TextMutedBrush}" FontSize="12"
+                                               TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                    <ProgressBar Value="{Binding ProgressPercent}" Maximum="100" Height="6"/>
+                                    <TextBlock Text="{Binding CurrentOperation}" FontSize="11"
+                                               Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"
+                                               Margin="0,2,0,0"
+                                               Visibility="{Binding CurrentOperation, Converter={StaticResource StringNotEmpty}}"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13">
+                                        <Run Text="{Binding ProgressPercent, Mode=OneWay, StringFormat={}{0:F1}%}"/>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding SelectedStreamLabel}" FontSize="12"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="8,0,0,0">
+                                    <Border Padding="10,4" CornerRadius="6"
+                                            Background="{Binding Status, Converter={StaticResource StatusToColor}}"
+                                            HorizontalAlignment="Right" Opacity="0.9">
+                                        <TextBlock Text="{Binding Status, Converter={StaticResource StatusToText}}"
+                                                   Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                        <Border CornerRadius="6" Background="#1A1A44" BorderThickness="1" BorderBrush="#2A2A5A"
+                                                Visibility="{Binding Status, Converter={StaticResource StatusToVisibility}, ConverterParameter=Running}">
+                                            <Button Content="?" Command="{Binding DataContext.PauseTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" Width="30" Height="30" Padding="0" FontSize="12"
+                                                    Background="Transparent" BorderThickness="0"
+                                                    Foreground="{DynamicResource TextSecondaryBrush}" Cursor="Hand"/>
+                                        </Border>
+                                        <Border CornerRadius="6" Background="#1A3A2A" BorderThickness="1" BorderBrush="#2A5A3A" Margin="4,0,0,0"
+                                                Visibility="{Binding Status, Converter={StaticResource StatusToVisibility}, ConverterParameter=Paused}">
+                                            <Button Content="▶" Command="{Binding DataContext.ResumeTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" Width="30" Height="30" Padding="0" FontSize="12"
+                                                    Background="Transparent" BorderThickness="0"
+                                                     Foreground="{DynamicResource AccentGreenBrush}" Cursor="Hand"/>
+                                        </Border>
+                                        <Border CornerRadius="6" Background="#2A1A22" BorderThickness="1" BorderBrush="#5A2A3A" Margin="4,0,0,0">
+                                            <Button Content="✕" Command="{Binding DataContext.CancelTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" Width="30" Height="30" Padding="0" FontSize="12"
+                                                    Background="Transparent" BorderThickness="0"
+                                                    Foreground="{DynamicResource AccentRedBrush}" Cursor="Hand"/>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="HistoryPageTemplate">
+            <Grid Margin="32,24,32,24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                    <TextBlock Text="Download History" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                </Border>
+                <ListView Grid.Row="1" ItemsSource="{Binding History}"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          BorderThickness="0"
+                        Visibility="{Binding History.Count, Converter={StaticResource CountToInverseVisibility}}">
+                    <ListView.ItemTemplate>
+                        <DataTemplate DataType="{x:Type ent:DownloadTask}">
+                            <Border Style="{DynamicResource GlassCard}" Padding="16,12" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10"
+                                            Background="{DynamicResource AccentGreenBrush}" Margin="0,0,12,0">
+                                        <TextBlock Text="?" FontSize="18" Foreground="White"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title, FallbackValue=Untitled}"
+                                                   FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding OutputPath}" FontSize="11"
+                                                   Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0">
+                                        <Button Content="Remove" Command="{Binding DataContext.RemoveTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" Style="{DynamicResource DangerButton}" Padding="12,6" FontSize="12"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <Border Grid.Row="1" Style="{DynamicResource GlassCard}" Padding="32"
+                        Visibility="{Binding History.Count, Converter={StaticResource CountToVisibility}}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="??" FontSize="52" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Download History" FontSize="20" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                        <TextBlock Text="Your completed downloads will appear here" FontSize="14"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="BatchTasksPageTemplate">
+            <Grid Margin="32,24,32,24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,20">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="?? Batch Download" FontSize="20" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,16"/>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Text="{Binding BatchUrlInput, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Enter a URL and press Enter or click Add">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding AddBatchUrlCommand}"/>
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Content="Add URL" Command="{Binding AddBatchUrlCommand}"
+                                    Style="{DynamicResource PrimaryButton}" Margin="10,0,0,0" Padding="20,14"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Style="{DynamicResource GlassCard}" Padding="24,20">
+                    <StackPanel>
+                        <TextBlock Text="URL List" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,12"/>
+                        <ListView ItemsSource="{Binding BatchUrls}" MaxHeight="300"
+                                  Background="Transparent" BorderThickness="0">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="12,8" Background="#12122A" CornerRadius="6" Margin="0,0,0,4"
+                                            BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       TextTrimming="CharacterEllipsis" FontSize="13" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="1" Content="?" FontSize="11"
+                                                    Command="{Binding DataContext.RemoveBatchUrlCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}"
+                                                    Background="Transparent" BorderThickness="0"
+                                                    Foreground="{DynamicResource AccentRedBrush}" Cursor="Hand"
+                                                    Width="24" Height="24" Padding="0"
+                                                    ToolTip="Remove"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                        <Button Content="Download All" Command="{Binding DownloadAllBatchCommand}"
+                                Style="{DynamicResource PrimaryButton}" Margin="0,12,0,0"
+                                HorizontalAlignment="Right"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ConverterPageTemplate">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          BorderThickness="0" Padding="32,24,32,24">
+                <StackPanel MaxWidth="600">
+                    <!-- Header -->
+                    <TextBlock Text="Media Converter" FontSize="24" FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                    <TextBlock Text="Convert media files between formats" FontSize="14"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,24"/>
+
+                    <!-- Input File -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Input File" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Select the media file you want to convert" FontSize="13"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Padding="12,8" CornerRadius="6"
+                                        Background="#12122A" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1"
+                                        Visibility="{Binding ConverterInputPath, Converter={StaticResource StringNotEmpty}}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding ConverterInputFileName}"
+                                                   FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0">
+                                            <Run Text="Format: "/>
+                                            <Run Text="{Binding ConverterInputFormat, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource NeonBlueBrush}"/>
+                                            <Run Text="  |  "/>
+                                            <Run Text="Size: "/>
+                                            <Run Text="{Binding ConverterInputFileSize, Mode=OneWay}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                                <Button Grid.Column="1" Command="{Binding BrowseConverterInputCommand}"
+                                        Content="Browse" Style="{DynamicResource SecondaryButton}" Margin="8,0,0,0" Padding="16,8"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+
+
+                    <!-- Output File -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Output File" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Choose where to save the converted file" FontSize="13"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Padding="12,8" CornerRadius="6"
+                                        Background="#12122A" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1"
+                                        Visibility="{Binding ConverterInputPath, Converter={StaticResource StringNotEmpty}}">
+                                    <TextBlock Text="{Binding ConverterOutputFileName}"
+                                               FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}"
+                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </Border>
+                                <Button Grid.Column="1" Command="{Binding BrowseConverterOutputCommand}"
+                                        Content="Save As" Style="{DynamicResource SecondaryButton}" Margin="8,0,0,0" Padding="16,8"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Conversion Settings -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Conversion Settings" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Configure output format, resolution, codecs, and subtitles" FontSize="13"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,16"/>
+
+                            <!-- Output Format -->
+                            <TextBlock Text="Output Format" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                            <ComboBox ItemsSource="{Binding ConverterFormats}"
+                                      SelectedItem="{Binding ConverterOutputFormat}"
+                                      Width="140" FontSize="14" Margin="0,0,0,14"/>
+
+                            <!-- Resolution -->
+                            <TextBlock Text="Resolution" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                            <ComboBox ItemsSource="{Binding ConverterResolutions}"
+                                      SelectedItem="{Binding ConverterSelectedResolution}"
+                                      Width="200" FontSize="14" Margin="0,0,0,14"/>
+
+                            <!-- Video Codec -->
+                            <TextBlock Text="Video Codec" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                            <ComboBox ItemsSource="{Binding ConverterVideoCodecs}"
+                                      SelectedItem="{Binding ConverterSelectedVideoCodec}"
+                                      Width="160" FontSize="14" Margin="0,0,0,14"/>
+
+                            <!-- Audio Codec -->
+                            <TextBlock Text="Audio Codec" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                            <ComboBox ItemsSource="{Binding ConverterAudioCodecs}"
+                                      SelectedItem="{Binding ConverterSelectedAudioCodec}"
+                                      Width="200" FontSize="14" Margin="0,0,0,14"/>
+
+                            <!-- Subtitles -->
+                            <TextBlock Text="Subtitles" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                            <ComboBox ItemsSource="{Binding ConverterSubtitleOptions}"
+                                      SelectedItem="{Binding ConverterSelectedSubtitle}"
+                                      Width="160" FontSize="14" Margin="0,0,0,8"/>
+
+                            <!-- External Subtitle File -->
+                            <Grid Margin="0,0,0,0">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ConverterSelectedSubtitle}" Value="None">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Padding="10,6" CornerRadius="6"
+                                        Background="#12122A" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1"
+                                        Visibility="{Binding ConverterSubtitlePath, Converter={StaticResource StringNotEmpty}}">
+                                    <TextBlock Text="{Binding ConverterSubtitleFileName}"
+                                               FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                                <Button Grid.Column="1" Command="{Binding BrowseConverterSubtitleCommand}"
+                                        Content="Select subtitle file" Style="{DynamicResource SecondaryButton}"
+                                        Margin="8,0,0,0" Padding="12,6" FontSize="12"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Convert Button + Progress + Status -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Command="{Binding RunConverterCommand}"
+                                        Padding="28,10" FontSize="15"
+                                        Visibility="{Binding ConverterInputPath, Converter={StaticResource StringNotEmpty}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                            <Setter Property="Content" Value="Convert"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsConverterBusy}" Value="True">
+                                                    <Setter Property="Content" Value="Converting..."/>
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Command="{Binding CancelConverterCommand}" Content="Cancel"
+                                        Style="{DynamicResource DangerButton}" Padding="20,10" FontSize="14"
+                                        Margin="10,0,0,0"
+                                        Visibility="{Binding IsConverterBusy, Converter={StaticResource BoolToVisibility}}"/>
+                            </StackPanel>
+<ProgressBar Value="{Binding ConverterProgressValue}"
+                                          Maximum="100" Height="6" Margin="0,14,0,0"
+                                          Visibility="{Binding IsConverterBusy, Converter={StaticResource BoolToVisibility}}"
+                                          IsIndeterminate="{Binding ConverterProgressIndeterminate}"
+                                          Foreground="{DynamicResource NeonBlueBrush}"
+                                          Background="#1A1A3E" BorderThickness="0"/>
+                            <TextBlock Text="{Binding ConverterProgressMessage}"
+                                       FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,8,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding ConverterProgressMessage, Converter={StaticResource StringNotEmpty}}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SettingsPageTemplate">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          BorderThickness="0" Padding="32,24,32,24">
+                <StackPanel MaxWidth="600">
+                    <TextBlock Text="? Settings" FontSize="24" FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,24"/>
+
+                    <!-- Language -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Language" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Choose your preferred language" FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"/>
+                            </StackPanel>
+                            <ComboBox Grid.Row="1" SelectedIndex="{Binding SelectedLanguageIndex}"
+                                      ItemsSource="{Binding AvailableLanguageNames}"
+                                      Width="200" HorizontalAlignment="Left"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Theme -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Appearance" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Switch between dark and light mode" FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal">
+                                <TextBlock Text="{Binding ThemeIcon, FallbackValue='??'}" FontSize="20" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <ToggleButton IsChecked="{Binding IsDarkTheme, Mode=TwoWay}"
+                                              Content="{Binding ThemeLabel, FallbackValue='Light Mode'}" FontSize="14"
+                                              Style="{DynamicResource SecondaryButton}" Padding="20,8"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Download Path -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Default Download Path" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Where downloaded files are saved" FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"/>
+                            </StackPanel>
+                            <DockPanel Grid.Row="1" LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Command="{Binding BrowseOutputCommand}"
+                                        Content="Browse" Style="{DynamicResource SecondaryButton}" Margin="8,0,0,0"/>
+                                <TextBox Text="{Binding OutputDirectory, FallbackValue=''}" IsReadOnly="True" Padding="12,10"/>
+                            </DockPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Connection -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Connection" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Maximum concurrent downloads" FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"/>
+                            </StackPanel>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Slider Grid.Column="0" Value="{Binding MaxConcurrency}" Margin="0,0,12,0"/>
+                                <Border Grid.Column="1" Style="{DynamicResource StatsBadge}" Padding="12,6" MinWidth="40">
+                                    <TextBlock Text="{Binding MaxConcurrency, FallbackValue='0'}" FontSize="16" FontWeight="Bold"
+                                               Foreground="{DynamicResource NeonBlueBrush}" HorizontalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Speed Limit -->
+                    <Border Style="{DynamicResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Speed Limit" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Limit download speed (0 = unlimited)" FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"/>
+                            </StackPanel>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Slider Grid.Column="0" Value="{Binding DownloadSpeedLimit}" Maximum="100000"
+                                        Margin="0,0,12,0"/>
+                                <Border Grid.Column="1" Style="{DynamicResource StatsBadge}" Padding="12,6" MinWidth="80">
+                                    <TextBlock Text="{Binding DownloadSpeedLabel, FallbackValue='Unlimited'}" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+        </DataTemplate>
+
+        <DataTemplate x:Key="AboutPageTemplate">
+            <Grid Margin="32,24,32,24">
+                <Border Style="{DynamicResource GlassCard}" Padding="48" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel HorizontalAlignment="Center" MinWidth="320">
+                        <Border Background="#00BFFF" Width="72" Height="72" CornerRadius="18"
+                                HorizontalAlignment="Center" Effect="{DynamicResource ButtonGlow}">
+                            <TextBlock Text="ˇ" FontSize="28" Foreground="#0A0A1A"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="VideoDOWNLOADER" FontSize="26" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,16,0,4"/>
+                        <TextBlock Text="Version 1.0.0" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   HorizontalAlignment="Center" Margin="0,0,0,20"/>
+                        <TextBlock Text="Built with .NET 8 · WPF · CommunityToolkit.Mvvm"
+                                   FontSize="13" Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                        <Border Height="1" Background="{DynamicResource GlassBorderBrush}" Margin="0,20,0,20"/>
+                        <TextBlock Text="Universal video downloader supporting YouTube, HLS streams, direct links, and scraped HTML pages. Features audio extraction, format conversion, and browser integration."
+                                   FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16"/>
+                        <TextBlock Text="Copyright © 2026" FontSize="12"
+                                   Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <!-- Main Layout: Sidebar + Content -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Border Grid.Column="0" Width="220"
+                Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderThickness="0,0,1,0"
+                BorderBrush="{DynamicResource SidebarBorderBrush}">
+            <Grid Margin="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- App Branding -->
+                <StackPanel Grid.Row="0" Margin="20,24,20,24">
+                    <Border Background="#00BFFF" Width="40" Height="40" CornerRadius="10"
+                            HorizontalAlignment="Left" Effect="{DynamicResource ButtonGlow}">
+                        <TextBlock Text="ˇ" FontSize="16" Foreground="#0A0A1A"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                    </Border>
+                    <TextBlock Text="Video" FontSize="18" FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,12,0,0"/>
+                    <TextBlock Text="DOWNLOADER" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource NeonBlueBrush}" Margin="0,0,0,0"/>
+                </StackPanel>
+
+                <!-- Navigation Items -->
+                <ListBox Grid.Row="1" ItemsSource="{Binding SidebarItems}"
+                         SelectedItem="{Binding SelectedNavItem}"
+                         BorderThickness="0" Background="Transparent"
+                         Margin="8,0,8,0"
+                         ItemContainerStyle="{DynamicResource NavItemStyle}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type models:NavigationItem}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Icon}" FontSize="16"
+                                           VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="14"
+                                           VerticalAlignment="Center" FontWeight="Medium"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Bottom: Theme toggle -->
+                <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SidebarBorderBrush}"
+                        Padding="16,12,16,16">
+                    <StackPanel>
+                        <Border CornerRadius="8" BorderThickness="1"
+                                BorderBrush="{DynamicResource GlassBorderBrush}"
+                                Background="Transparent">
+                            <Button Command="{Binding ToggleThemeCommand}"
+                                    Background="Transparent" BorderThickness="0"
+                                    Padding="12,8" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding ThemeIcon}" FontSize="16" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding ThemeLabel}" FontSize="13"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                            </Button>
+                        </Border>
+                        <TextBlock Text="v1.0.0" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Column="1" Background="{DynamicResource WindowBackgroundBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Top Bar -->
+            <Border Grid.Row="0" BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource SidebarBorderBrush}"
+                    Background="{DynamicResource SidebarBackgroundBrush}">
+                <Grid Margin="28,14,28,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Page Title -->
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding PageTitle}" FontSize="20" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding PageSubtitle}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+
+                </Grid>
+            </Border>
+
+            <!-- Page Content -->
+            <ContentControl Grid.Row="1" Content="{Binding}" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Setter Property="ContentTemplate" Value="{StaticResource HomePageTemplate}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CurrentPage}" Value="Downloads">
+                                <Setter Property="ContentTemplate" Value="{StaticResource DownloadsPageTemplate}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CurrentPage}" Value="History">
+                                <Setter Property="ContentTemplate" Value="{StaticResource HistoryPageTemplate}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CurrentPage}" Value="BatchTasks">
+                                <Setter Property="ContentTemplate" Value="{StaticResource BatchTasksPageTemplate}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CurrentPage}" Value="Converter">
+                                <Setter Property="ContentTemplate" Value="{StaticResource ConverterPageTemplate}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CurrentPage}" Value="Settings">
+                                <Setter Property="ContentTemplate" Value="{StaticResource SettingsPageTemplate}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CurrentPage}" Value="About">
+                                <Setter Property="ContentTemplate" Value="{StaticResource AboutPageTemplate}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+        </Grid>
+    </Grid>
+</Window>
